@@ -26,8 +26,11 @@ varies by network; some videos can start slowly or fail.
 
 Pushes and pull requests to `main` or `master` run unit tests, lint and a release build.
 To get APKs, open [Build APK](https://github.com/Nonmant/AnotherByeDPI/actions/workflows/build-apk.yml),
-select **Run workflow**, then open the completed run and download an archive under **Artifacts**.
+select **Run workflow** on `main`, then open the completed run and download an archive under **Artifacts**.
 
+- **AnotherByeDPI-release** contains signed APKs for installation and updates.
+  Most phones use `AnotherByeDPI-arm64-v8a.apk`. Only manual builds on `main`
+  use the persistent signing key in the `release` environment.
 - **AnotherByeDPI-test** contains installable debug APKs. Most current phones use
   `arm64-v8a`. Each runner generates a debug key, so installing a later test build
   may require uninstalling the previous one and losing its local settings.
