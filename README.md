@@ -1,5 +1,8 @@
 # AnotherByeDPI with Telegram
 
+**[Download the signed APKs for Android 8.0+](https://github.com/Nonmant/AnotherByeDPI/actions/runs/49926723677/artifacts/17057439523)** (ZIP, GitHub sign-in required)
+Most phones use `AnotherByeDPI-arm64-v8a.apk` from the archive.
+
 Based on [zapret2UI-Android](https://github.com/lanopivijo93782-ops/zapret2UI-Android).
 
 Android 8.0+: **Connect YouTube** toggles the local VPN. **Enable Telegram proxy**
