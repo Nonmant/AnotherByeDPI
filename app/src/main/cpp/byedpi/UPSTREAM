@@ -1,0 +1,9 @@
+https://github.com/hufrea/byedpi
+Tag: v0.17.3
+Commit: 7efde1b1296eaaa187b70e951894dde17527489c
+License: MIT (see LICENSE)
+Local change in desync.c: report absent tcpi_notsent_bytes once as a capability note.
+QuicProfileFiles always enables upstream --wait-send (10 ms timer) for compatible
+send separation on older Android kernels. No unsupported TCP_INFO fields are read.
+Android API-26 PIE executables are built by scripts/build-dpi-engine.sh.
+Local changes also include Android compatibility and the UDP 443 QUIC fake/tail/padding support used by the fixed YouTube recipe.

@@ -1,0 +1,10 @@
+Public QUIC Initial fixtures from Flowseal/zapret-discord-youtube, retrieved 2026-11-30.
+https://github.com/Flowseal/zapret-discord-youtube
+Original fixture paths:
+bin/quic_initial_www_google_com_2.bin
+bin/quic_initial_www_google_com_3.bin
+google2.bin SHA256 0a396c1cc4114927e543a708cb674cffcf8d88147df5f4871fd7d83d4a3fc1cd
+google3.bin SHA256 790ebc8b60f2cf0c84ba6ed3c8ab2573353e4771fb44cb43185b7ef9ba372ce8
+Order follows the current general (ALT11).bat Domain Quic recipe:
+4 x google2, 1 x google3, authentic 1200-1300 byte Initial padded by 32 bytes.
+The fixed recipe applies to UDP 443 for all destinations and apps.
