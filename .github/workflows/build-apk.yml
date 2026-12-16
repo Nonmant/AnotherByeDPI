@@ -32,3 +32,23 @@ jobs:
 
       - name: Test, lint and build APKs
         run: ./gradlew testDebugUnitTest lintRelease assembleRelease --stacktrace
+
+      - name: Build installable test APKs
+        if: github.event_name == 'workflow_dispatch'
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload installable test APKs
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: AnotherByeDPI-test
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload unsigned release APKs
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: AnotherByeDPI-release-unsigned
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
