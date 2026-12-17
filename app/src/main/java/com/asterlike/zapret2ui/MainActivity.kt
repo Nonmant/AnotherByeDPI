@@ -1,6 +1,7 @@
 package com.asterlike.zapret2ui
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
@@ -41,7 +42,17 @@ class MainActivity : Activity() {
             layout.addView(this)
         }
         text(getString(R.string.app_name), 28f)
-        text("YouTube and Telegram, on this device.", 16f)
+        text("Connect YouTube starts a local VPN for all other apps. DNS queries go to Cloudflare or Google. The Telegram proxy runs separately.", 16f)
+        text("Privacy policy", 16f).apply {
+            setTextColor(linkTextColors)
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Privacy policy")
+                    .setMessage(assets.open("PRIVACY.md").bufferedReader().use { it.readText() })
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            }
+        }
         youtube = Button(this).apply {
             setOnClickListener {
                 if (VpnRuntime.state.value == VpnRuntime.State.RUNNING) {

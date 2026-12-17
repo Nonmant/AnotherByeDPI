@@ -3,6 +3,8 @@
 **[Download the signed APKs for Android 8.0+](https://github.com/Nonmant/AnotherByeDPI/actions/runs/49926723677/artifacts/17057439523)** (ZIP, GitHub sign-in required)
 Most phones use `AnotherByeDPI-arm64-v8a.apk` from the archive.
 
+[Privacy policy](app/src/main/assets/PRIVACY.md)
+
 Based on [zapret2UI-Android](https://github.com/lanopivijo93782-ops/zapret2UI-Android).
 
 Android 8.0+: **Connect YouTube** toggles the local VPN. **Enable Telegram proxy**
@@ -48,6 +50,14 @@ one per architecture. Most recent phones use `arm64-v8a`; older 32-bit phones us
 `armeabi-v7a`. Install the APK matching your device. Sign releases with your own
 persistent Android signing key using `apksigner`; do not publish debug-key builds.
 For a development installation use `./gradlew assembleDebug`.
+
+### Galaxy Store
+
+Run `./gradlew -PgalaxyStore=true assembleRelease` to build one unsigned APK
+for all four architectures. Sign `app/build/outputs/apk/release/app-release-unsigned.apk`
+with the release key before submitting it. This edition uses the package ID
+`io.github.nonmant.anotherbyedpi` and installs separately from the GitHub edition.
+Stop the other edition before connecting, since both use the same local proxy port.
 
 ## Telegram sponsored channel
 

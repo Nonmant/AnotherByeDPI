@@ -6,16 +6,17 @@ plugins {
 val telegramAdTag = providers.gradleProperty("telegramAdTag").orElse("").get()
 require(telegramAdTag.isEmpty() || telegramAdTag.matches(Regex("[0-9a-fA-F]{32}"))) { "telegramAdTag must contain 32 hexadecimal characters" }
 val telegramMiddleProxy = telegramAdTag.isNotEmpty() || providers.gradleProperty("telegramMiddleProxy").orElse("false").get().toBooleanStrict()
+val galaxyStore = providers.gradleProperty("galaxyStore").orElse("false").get().toBooleanStrict()
 
 android {
     namespace = "com.asterlike.zapret2ui"
     compileSdk = 34
     defaultConfig {
-        applicationId = "com.asterlike.zapret2ui"
+        applicationId = if (galaxyStore) "io.github.nonmant.anotherbyedpi" else "com.asterlike.zapret2ui"
         minSdk = 26
         targetSdk = 34
-        versionCode = 105
-        versionName = "1.3.2"
+        versionCode = 106
+        versionName = "1.3.3"
         buildConfigField("boolean", "TELEGRAM_MIDDLE_PROXY", telegramMiddleProxy.toString())
         buildConfigField("String", "TELEGRAM_AD_TAG", "\"$telegramAdTag\"")
     }
@@ -43,9 +44,13 @@ android {
         // The DPI engine is an executable in the read-only native library directory.
         jniLibs { useLegacyPackaging = true }
     }
+    if (galaxyStore) {
+        require(!telegramMiddleProxy) { "The Galaxy Store build uses the local WebSocket proxy." }
+        sourceSets.getByName("release").res.srcDir("src/galaxy/res")
+    }
     splits {
         abi {
-            isEnable = true
+            isEnable = !galaxyStore
             reset()
             include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
             isUniversalApk = false
