@@ -12,6 +12,8 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import com.asterlike.zapret2ui.MainActivity
 import com.asterlike.zapret2ui.R
+import com.asterlike.zapret2ui.data.ProfileStore
+import com.asterlike.zapret2ui.engine.VpnProfile
 import com.asterlike.zapret2ui.vpn.VpnRuntime.State
 import com.asterlike.zapret2ui.utils.Constants
 import hev.htproxy.TProxyService
@@ -25,6 +27,7 @@ import java.net.InetSocketAddress
 /** TUN -> native TCP/IP stack -> loopback SOCKS5 -> protected direct sockets. */
 class ZapretVpnService : VpnService() {
     companion object {
+        const val PROFILE_ID = "profileId"
         const val ACTION_START = "com.asterlike.zapret2ui.START"
         const val ACTION_STOP = "com.asterlike.zapret2ui.STOP"
         const val TAG = "ZapretVpnService"
@@ -39,13 +42,14 @@ class ZapretVpnService : VpnService() {
     private var nativeStarted = false
     private var health: Job? = null
     private var cleaned = false
-    private var latestStartId = 0
+    private var profileName = "VPN"
+    @Volatile private var latestStartId = 0
     @Volatile private var destroyed = false
 
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(Constants.CHANNEL_VPN, "YouTube", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(Constants.CHANNEL_VPN, "VPN profiles", NotificationManager.IMPORTANCE_LOW)
         )
     }
 
@@ -53,12 +57,24 @@ class ZapretVpnService : VpnService() {
         latestStartId = startId
         when (intent?.action) {
             ACTION_START -> {
+                val id = intent.getStringExtra(PROFILE_ID)
+                val profile = ProfileStore(this).read().firstOrNull { it.id == id }
+                if (profile == null) {
+                    stop(startId)
+                    return START_NOT_STICKY
+                }
+                profileName = profile.name
+                VpnRuntime.profileId.value = profile.id
+                VpnRuntime.error.value = null
                 VpnRuntime.state.value = State.STARTING
-                startForeground(Constants.NOTIF_ID_VPN, notification("Connecting YouTube…"))
+                startForeground(Constants.NOTIF_ID_VPN, notification("Connecting $profileName…"))
                 scope.launch {
                     lifecycle.withLock {
-                        if (!destroyed && vpnFd == null) {
-                            try { startVpn(startId) }
+                        if (!destroyed && startId == latestStartId) {
+                            try {
+                                if (vpnFd != null) cleanup(switching = true)
+                                startVpn(startId, profile)
+                            }
                             catch (e: CancellationException) { throw e }
                             catch (e: Exception) { fail(e, startId) }
                             catch (e: LinkageError) { fail(e, startId) }
@@ -72,18 +88,18 @@ class ZapretVpnService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private suspend fun startVpn(startId: Int) {
+    private suspend fun startVpn(startId: Int, profile: VpnProfile) {
         cleaned = false
         VpnRuntime.state.value = State.STARTING
         VpnRuntime.error.value = null
         val engine = NativeDpiProxy(File(applicationInfo.nativeLibraryDir, "libciadpi.so"),
             File(filesDir, "logs/byedpi.log"), ::record)
         dpi = engine
-        val dpiAddress = InetSocketAddress("127.0.0.1", engine.start(File(filesDir, "youtube-quic")) { name ->
+        val dpiAddress = InetSocketAddress("127.0.0.1", engine.start(File(filesDir, "youtube-quic"), profile) { name ->
             assets.open(name).use { it.readBytes() }
         })
         // This UID is excluded from the VPN, so verified DoH connects directly.
-        val dns = DnsOverHttps()
+        val dns = DnsOverHttps(profile.dns)
         encryptedDns = dns
         dns.lookup("example.com")
         record("Encrypted DNS ready (verified HTTPS)")
@@ -126,12 +142,16 @@ class ZapretVpnService : VpnService() {
               log-level: warn
         """.trimIndent())
         val builder = Builder()
-            .setSession("YouTube · local VPN")
+            .setSession("$profileName · local VPN")
             .setMtu(Constants.VPN_MTU)
             .addAddress(Constants.VPN_ADDR, 32).addRoute("0.0.0.0", 0)
             .addDnsServer(Constants.VPN_DNS_PRIMARY).addDnsServer(Constants.VPN_DNS_SECONDARY)
             .setBlocking(false).setConfigureIntent(openApp())
-        builder.addDisallowedApplication(packageName)
+        when (profile.scope) {
+            "YouTube only" -> builder.addAllowedApplication("com.google.android.youtube")
+            "SoundCloud only" -> builder.addAllowedApplication("com.soundcloud.android")
+            else -> builder.addDisallowedApplication(packageName)
+        }
         if (ipv6) builder.addAddress("fd00:111:222::1", 128).addRoute("::", 0)
         vpnFd = builder.establish() ?: error("Android отклонил создание VPN")
         check(TProxyService.TProxyStartService(config.absolutePath, vpnFd!!.fd)) { "Tunnel start rejected" }
@@ -139,7 +159,7 @@ class ZapretVpnService : VpnService() {
         delay(250)
         check(TProxyService.TProxyIsRunning() && forwarder.isRunning) { "Tunnel exited during initialization" }
         VpnRuntime.state.value = State.RUNNING
-        record("Routing ready: YouTube QUIC; all apps; TCP/UDP/DNS")
+        record("Routing ready: ${profile.id}; ${profile.scope}; TCP/UDP/DNS")
         getSystemService(NotificationManager::class.java).notify(
             Constants.NOTIF_ID_VPN, notification("Local VPN connected")
         )
@@ -174,7 +194,7 @@ class ZapretVpnService : VpnService() {
         scope.launch { lifecycle.withLock { cleanup(); stopSelf(startId) } }
     }
 
-    private fun cleanup() {
+    private fun cleanup(switching: Boolean = false) {
         if (cleaned) return
         cleaned = true
         health?.cancel(); health = null
@@ -187,6 +207,7 @@ class ZapretVpnService : VpnService() {
         encryptedDns?.close(); encryptedDns = null
         dpi?.close(); dpi = null
         vpnFd?.close(); vpnFd = null
+        if (switching) return
         VpnRuntime.state.value = State.STOPPED
         stopForeground(STOP_FOREGROUND_REMOVE)
         record("Routing stopped; tunnel and upstream sockets closed")
@@ -199,7 +220,7 @@ class ZapretVpnService : VpnService() {
     )
 
     private fun notification(message: String): Notification = Notification.Builder(this, Constants.CHANNEL_VPN)
-        .setContentTitle("YouTube · local VPN").setContentText(message)
+        .setContentTitle("$profileName · local VPN").setContentText(message)
         .setSmallIcon(R.drawable.ic_launcher).setContentIntent(openApp()).setOngoing(true)
         .addAction(0, "Disconnect", PendingIntent.getService(
             this, 1, Intent(this, ZapretVpnService::class.java).apply { action = ACTION_STOP }, PendingIntent.FLAG_IMMUTABLE

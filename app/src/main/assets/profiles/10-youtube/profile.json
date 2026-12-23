@@ -1,0 +1,14 @@
+{
+  "id": "yt",
+  "name": "YouTube",
+  "rules": [
+    {
+      "name": "YouTube QUIC", "protocol": "UDP", "strategy": "Bundled QUIC",
+      "port": "443", "count": "4", "ttl": "64", "pad": "32"
+    },
+    {
+      "name": "Other web traffic", "protocol": "TLS + HTTP", "strategy": "OOB + TLS split",
+      "position": "1", "split": "-5+se", "ttl": "64"
+    }
+  ]
+}

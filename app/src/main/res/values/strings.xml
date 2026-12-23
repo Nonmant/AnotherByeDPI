@@ -1,4 +1,6 @@
 <resources>
     <string name="app_name">AnotherByeDPI with Telegram</string>
     <string name="connect_proxy_to_telegram">Connect proxy to Telegram</string>
+    <string name="test_connection">Test connection</string>
+    <string name="testing_connection">Testing…</string>
 </resources>
