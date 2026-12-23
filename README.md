@@ -7,25 +7,53 @@ Most phones use `AnotherByeDPI-arm64-v8a.apk` from the archive.
 
 Based on [zapret2UI-Android](https://github.com/lanopivijo93782-ops/zapret2UI-Android).
 
-Android 8.0+: **Connect YouTube** toggles the local VPN. **Enable Telegram proxy**
-starts the proxy without opening Telegram; tap **Disable Telegram proxy** to stop it.
-**Connect proxy to Telegram** also starts the proxy if needed, then opens Telegram's
-proxy confirmation, including when the proxy is already running. Telegram can reconnect
-automatically if it is already configured to use this proxy. Both connections can run together and
-remain active when you leave the app.
+Tap **YouTube** or **SoundCloud** to start a local VPN, switch profiles or disconnect.
+One profile runs at a time. Both cover all other apps by default. YouTube uses the
+bundled QUIC and web rules. SoundCloud adds a rule for SoundCloud domains before
+the general web rule. Streaming availability varies by network.
 
-- YouTube uses a local VPN, the bundled ByeDPI engine and encrypted DNS. It keeps
-  the existing OOB/TLS-record TCP method and stronger QUIC recipe on UDP 443.
-  As in the previous working build, the VPN covers all apps except itself.
-- Telegram runs an MTProto proxy on `127.0.0.1:1443`, using official Telegram
-  WebSocket endpoints over verified HTTPS. Its secret is generated and stored on the
-  device. Existing secrets and ports survive an update signed with the same key and package ID.
-  The proxy needs a direct connection to Telegram. On some mobile networks it can
-  start locally while the connection to Telegram times out.
+Hold a VPN button to edit it. The gear opens **Manage buttons** for reordering,
+hiding, duplicating, importing, exporting and restoring profiles. Saving changes to
+the active profile reconnects it. Hiding or removing it stops the VPN.
+**Test connection** checks encrypted DNS and TLS to example.com with a temporary
+proxy. Verify playback in the service itself.
 
-There are no profiles, settings screens, hostlist editors, diagnostics, update
-checkers, boot receivers or external proxy services. YouTube availability still
-varies by network; some videos can start slowly or fail.
+Telegram runs independently. Use its power button to start or stop the local
+proxy. **Connect** starts it if needed and opens Telegram for confirmation.
+The proxy listens on `127.0.0.1:1443` and uses Telegram WebSocket endpoints over
+verified HTTPS. Existing local secrets and ports survive an update with the same
+key and package ID. Telegram must be reachable directly.
+
+## Add a built-in VPN button
+
+Create one folder under [assets/profiles](app/src/main/assets/profiles), for example
+`30-music/`. Rebuild the app. No Kotlin registration or resource changes are needed.
+
+- Put a `profile.json` in the folder. Copy an existing profile or use **Export profile**
+  from the button menu and rename the JSON file. Give it a unique name and a stable,
+  unique `id`, or omit `id` to use the folder name.
+- Optionally add a square `icon.webp` or `icon.png` alongside the JSON. Include the
+  badge background in the image. WebP takes priority. Without an image the app
+  uses the yellow sliders icon. JSON exports contain settings only.
+- Folder names set the initial order. Newly bundled profiles appear after saved
+  buttons. Unmodified profiles follow bundled updates. **Restore original buttons**
+  resets built-ins and keeps custom buttons unless you select their deletion.
+
+A minimal `profile.json` looks like this.
+
+```json
+{
+  "name": "Music",
+  "rules": [
+    { "name": "Web", "protocol": "TLS", "strategy": "Split", "position": "1" }
+  ]
+}
+```
+
+Rules run in order. The first matching rule wins. The optional `raw` field
+overrides visual rules with supported long-form ByeDPI arguments. The app
+controls listener settings and file paths. See [VpnProfile.kt](app/src/main/java/com/asterlike/zapret2ui/engine/VpnProfile.kt)
+for supported options and defaults.
 
 ## GitHub Actions
 

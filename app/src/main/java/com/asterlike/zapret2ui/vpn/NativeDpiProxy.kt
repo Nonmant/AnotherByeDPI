@@ -2,6 +2,7 @@ package com.asterlike.zapret2ui.vpn
 
 import com.asterlike.zapret2ui.engine.QuicProfileFiles
 import kotlinx.coroutines.delay
+import com.asterlike.zapret2ui.engine.VpnProfile
 import java.io.Closeable
 import java.io.File
 import java.net.InetAddress
@@ -20,13 +21,13 @@ class NativeDpiProxy(
     @Volatile private var closing = false
     val isRunning: Boolean get() = child?.isAlive == true
 
-    suspend fun start(directory: File, readAsset: (String) -> ByteArray): Int {
+    suspend fun start(directory: File, profile: VpnProfile, readAsset: (String) -> ByteArray): Int {
         check(executable.canExecute()) { "Native DPI engine is missing or not executable" }
         val address = InetAddress.getByName("127.0.0.1")
         val port = ServerSocket(0, 1, address).use { it.localPort }
         logFile.parentFile?.mkdirs()
         logFile.writeText("")
-        val arguments = QuicProfileFiles.command(port, directory, readAsset)
+        val arguments = QuicProfileFiles.command(port, directory, profile, readAsset)
         val process = ProcessBuilder(listOf(executable.absolutePath) + arguments).redirectErrorStream(true).start()
         child = process
         reader = Thread({
@@ -45,7 +46,7 @@ class NativeDpiProxy(
                     socket.getInputStream().read() == 5 && socket.getInputStream().read() == 0
                 }
             }.getOrDefault(false)
-            if (ready && process.isAlive) { log("ByeDPI 17.3 ready: YouTube QUIC"); return port }
+            if (ready && process.isAlive) { log("ByeDPI 17.3 ready: ${profile.id}"); return port }
             delay(50)
         }
         error("Native DPI proxy did not become ready")
