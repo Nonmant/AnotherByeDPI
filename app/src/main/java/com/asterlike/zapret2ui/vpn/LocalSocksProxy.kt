@@ -29,6 +29,7 @@ class LocalSocksProxy(
     private val upstreamProxy: InetSocketAddress? = null,
     private val upstreamUdpProxy: InetSocketAddress? = null,
     private val dnsResolver: ((ByteArray) -> ByteArray)? = null,
+    private val virtualDns: String? = null,
     private val hostResolver: (String) -> InetAddress = InetAddress::getByName
 ) : Closeable {
     data class Stats(val sent: Long, val received: Long, val tcp: Long, val udp: Long, val failures: Long)
@@ -113,6 +114,10 @@ class LocalSocksProxy(
     }
 
     private fun connect(client: Socket, input: InputStream, output: OutputStream, target: InetSocketAddress) {
+        if (virtualDns != null && target.address.hostAddress == virtualDns) {
+            reply(output, 5)
+            return
+        }
         val upstream = track(upstreamProxy?.let { Socket(Proxy(Proxy.Type.SOCKS, it)) } ?: Socket())
         try {
             try {
@@ -273,7 +278,10 @@ class LocalSocksProxy(
                         val destination = readEndpoint(data)
                         clientAddress.compareAndSet(null, source)
                         val payload = data.readBytes()
-                        if (dnsResolver != null && destination.port == 53 && destination.address.hostAddress.orEmpty() in setOf("1.1.1.1", "8.8.8.8")) {
+                        val localDns = virtualDns != null && destination.address.hostAddress == virtualDns
+                        if (localDns && destination.port != 53) continue
+                        if (dnsResolver != null && destination.port == 53 &&
+                            (localDns || destination.address.hostAddress.orEmpty() in setOf("1.1.1.1", "8.8.8.8"))) {
                             val answer = try { dnsResolver.invoke(payload) }
                             catch (error: Exception) { warn(error); DnsWire.failure(payload) }
                             if (answer != null) {

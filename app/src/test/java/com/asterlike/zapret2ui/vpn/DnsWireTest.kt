@@ -24,6 +24,26 @@ class DnsWireTest {
         assertFalse(DnsWire.validResponse(query, reply.copyOf().apply { this[2] = 1 }))
     }
 
+    @Test fun alternateLookupOnlyAppliesToAddressQuestions() {
+        val host = "www.instagram.com"
+        val query = DnsWire.query(host, 99)
+        assertEquals(host, DnsWire.questionHost(query, addressesOnly = true))
+        query[query.size - 3] = 28 // AAAA
+        assertEquals(host, DnsWire.questionHost(query, addressesOnly = true))
+        query[query.size - 3] = 65 // HTTPS
+        assertNull(DnsWire.questionHost(query, addressesOnly = true))
+        assertEquals(host, DnsWire.questionHost(query))
+    }
+
+    @Test fun alternateAddressRetainsOriginalQuestionAndTransaction() {
+        val original = DnsWire.query("www.instagram.com", 99)
+        val alternate = response(DnsWire.query("i.instagram.com", 77))
+        val answer = checkNotNull(DnsWire.addressOverride(original, DnsWire.addresses(alternate)))
+        assertTrue(DnsWire.validResponse(original, answer))
+        assertEquals("www.instagram.com", DnsWire.questionHost(answer))
+        assertEquals(listOf("1.2.3.4"), DnsWire.addresses(answer).map { it.hostAddress })
+    }
+
     @Test fun dnsFailureKeepsQuestionButRemovesAnswerCounts() {
         val query = DnsWire.query("example.com", 0x1234)
         val failure = checkNotNull(DnsWire.failure(query))

@@ -51,7 +51,7 @@ object DnsWire {
         }
     }.getOrNull()
 
-    fun questionHost(query: ByteArray): String? = runCatching {
+    fun questionHost(query: ByteArray, addressesOnly: Boolean = false): String? = runCatching {
         require(query.size >= 12 && number(query, 4) == 1)
         val labels = mutableListOf<String>()
         var offset = 12
@@ -64,6 +64,10 @@ object DnsWire {
             offset += length
         }
         require(offset + 4 <= query.size && number(query, offset + 2) == 1)
+        if (addressesOnly) {
+            val type = number(query, offset)
+            if (type != 1 && type != 28) return@runCatching null
+        }
         labels.joinToString(".").lowercase(java.util.Locale.ROOT)
     }.getOrNull()
 
