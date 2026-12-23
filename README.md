@@ -8,11 +8,16 @@
 
 Based on [zapret2UI-Android](https://github.com/lanopivijo93782-ops/zapret2UI-Android).
 
-Tap **YouTube**, **SoundCloud** or **RedGIFs** to start a local VPN, switch profiles
-or disconnect. One profile runs at a time. All three cover all other apps by default.
-YouTube uses the bundled QUIC and web rules. SoundCloud and RedGIFs each add a
-rule for their own domains before the general web rule. Streaming availability
-varies by network.
+Tap **YouTube**, **SoundCloud**, **RedGIFs**, **Instagram**, **X (Twitter)** or
+**LinkedIn** to start a local VPN, switch profiles or disconnect. One profile
+runs at a time and covers all other apps by default.
+
+YouTube uses the bundled QUIC and web rules. SoundCloud, RedGIFs, X and LinkedIn
+each add a rule for their own domains. The built-in Instagram profile uses
+the address of `i.instagram.com` for `instagram.com` and `www.instagram.com`
+while keeping the original hostname for HTTPS. This DNS setting is specific
+to the built-in profile. Copies and JSON imports only carry the regular rules.
+Availability varies by network and browser.
 
 Hold a VPN button to edit it. The gear opens **Manage buttons** for reordering,
 hiding, duplicating, importing, exporting and restoring profiles. Saving changes to

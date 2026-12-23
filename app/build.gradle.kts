@@ -15,8 +15,8 @@ android {
         applicationId = if (galaxyStore) "io.github.nonmant.anotherbyedpi" else "com.asterlike.zapret2ui"
         minSdk = 26
         targetSdk = 34
-        versionCode = 108
-        versionName = "1.4.1"
+        versionCode = 109
+        versionName = "1.5.0"
         buildConfigField("boolean", "TELEGRAM_MIDDLE_PROXY", telegramMiddleProxy.toString())
         buildConfigField("String", "TELEGRAM_AD_TAG", "\"$telegramAdTag\"")
     }
