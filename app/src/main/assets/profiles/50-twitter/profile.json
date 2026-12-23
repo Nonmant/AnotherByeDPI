@@ -1,0 +1,32 @@
+{
+  "id": "x",
+  "name": "X (Twitter)",
+  "rules": [
+    {
+      "name": "YouTube QUIC",
+      "protocol": "UDP",
+      "strategy": "Bundled QUIC",
+      "port": "443",
+      "count": "4",
+      "ttl": "64",
+      "pad": "32"
+    },
+    {
+      "name": "X (Twitter) domains",
+      "protocol": "TLS",
+      "strategy": "Fake",
+      "domains": "x.com\ntwitter.com\ntwimg.com\nt.co",
+      "position": "-1",
+      "ttl": "5",
+      "sni": "www.google.com"
+    },
+    {
+      "name": "Other web traffic",
+      "protocol": "TLS + HTTP",
+      "strategy": "OOB + TLS split",
+      "position": "1",
+      "split": "-5+se",
+      "ttl": "64"
+    }
+  ]
+}
