@@ -11,12 +11,19 @@ class ProfileStore(context: Context) {
 
     private val assets = context.assets
     private val icons = mutableMapOf<String, String>()
+    // Only packaged profiles can supply a replacement DNS lookup name.
+    private val addressSources = mutableMapOf<String, Map<String, String>>()
+    fun addressSources(id: String) = addressSources[id].orEmpty()
+
     val defaults = assets.list("profiles").orEmpty().sorted().map { folder ->
         val path = "profiles/$folder"
         val json = assets.open("$path/profile.json").bufferedReader().use { JSONObject(it.readText()) }
         val profile = decode(json, folder)
         require(profile.id.isNotBlank()) { "Missing profile ID in $folder" }
         profile.arguments()
+        json.optJSONObject("addressSources")?.let { names ->
+            addressSources[profile.id] = names.keys().asSequence().associateWith { names.getString(it) }
+        }
         val files = assets.list(path).orEmpty()
         listOf("icon.webp", "icon.png").firstOrNull { it in files }?.let {
             icons[profile.id] = "$path/$it"

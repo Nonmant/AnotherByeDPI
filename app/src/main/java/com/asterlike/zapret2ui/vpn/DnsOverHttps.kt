@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /** RFC 8484 with certificate verification and fixed bootstrap IPs to avoid circular DNS lookups. */
-class DnsOverHttps(provider: String) : Closeable {
+class DnsOverHttps(provider: String, private val addressSources: Map<String, String> = emptyMap()) : Closeable {
     private val providers = listOf("cloudflare-dns.com" to listOf("1.1.1.1", "1.0.0.1"), "dns.google" to listOf("8.8.8.8", "8.8.4.4"))
         .filter { provider == "Cloudflare + Google" ||
             it.first == if (provider == "Google") "dns.google" else "cloudflare-dns.com" }
@@ -36,6 +36,18 @@ class DnsOverHttps(provider: String) : Closeable {
 
     fun resolve(query: ByteArray): ByteArray {
         if (query.size !in 12..4096) throw IOException("Invalid DNS query size")
+        if (addressSources.isNotEmpty()) {
+            val source = addressSources[DnsWire.questionHost(query, addressesOnly = true)]
+            if (source != null) {
+                val alternate = request(DnsWire.query(source, ids.incrementAndGet() and 65535))
+                val addresses = DnsWire.addresses(alternate).take(4)
+                if (addresses.isNotEmpty()) DnsWire.addressOverride(query, addresses)?.let { return it }
+            }
+        }
+        return request(query)
+    }
+
+    private fun request(query: ByteArray): ByteArray {
         var failure: IOException? = null
         val first = preferred.get()
         for (offset in providers.indices) {

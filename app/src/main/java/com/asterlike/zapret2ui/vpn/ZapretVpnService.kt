@@ -58,7 +58,8 @@ class ZapretVpnService : VpnService() {
         when (intent?.action) {
             ACTION_START -> {
                 val id = intent.getStringExtra(PROFILE_ID)
-                val profile = ProfileStore(this).read().firstOrNull { it.id == id }
+                val store = ProfileStore(this)
+                val profile = store.read().firstOrNull { it.id == id }
                 if (profile == null) {
                     stop(startId)
                     return START_NOT_STICKY
@@ -73,7 +74,7 @@ class ZapretVpnService : VpnService() {
                         if (!destroyed && startId == latestStartId) {
                             try {
                                 if (vpnFd != null) cleanup(switching = true)
-                                startVpn(startId, profile)
+                                startVpn(startId, profile, store.addressSources(profile.id))
                             }
                             catch (e: CancellationException) { throw e }
                             catch (e: Exception) { fail(e, startId) }
@@ -88,7 +89,7 @@ class ZapretVpnService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private suspend fun startVpn(startId: Int, profile: VpnProfile) {
+    private suspend fun startVpn(startId: Int, profile: VpnProfile, addressSources: Map<String, String>) {
         cleaned = false
         VpnRuntime.state.value = State.STARTING
         VpnRuntime.error.value = null
@@ -99,11 +100,14 @@ class ZapretVpnService : VpnService() {
             assets.open(name).use { it.readBytes() }
         })
         // This UID is excluded from the VPN, so verified DoH connects directly.
-        val dns = DnsOverHttps(profile.dns)
+        val dns = DnsOverHttps(profile.dns, addressSources)
         encryptedDns = dns
         dns.lookup("example.com")
         record("Encrypted DNS ready (verified HTTPS)")
+        // A VPN-local address keeps profile lookups on our verified DoH path.
+        val virtualDns = if (addressSources.isEmpty()) null else "10.111.222.2"
         val forwarder = LocalSocksProxy(
+            virtualDns = virtualDns,
             protectTcp = { protect(it) }, protectUdp = { protect(it) },
             onWarning = { message -> Log.w(TAG, message) },
             upstreamProxy = dpiAddress, upstreamUdpProxy = dpiAddress,
@@ -145,8 +149,9 @@ class ZapretVpnService : VpnService() {
             .setSession("$profileName · local VPN")
             .setMtu(Constants.VPN_MTU)
             .addAddress(Constants.VPN_ADDR, 32).addRoute("0.0.0.0", 0)
-            .addDnsServer(Constants.VPN_DNS_PRIMARY).addDnsServer(Constants.VPN_DNS_SECONDARY)
             .setBlocking(false).setConfigureIntent(openApp())
+        if (virtualDns != null) builder.addDnsServer(virtualDns)
+        else builder.addDnsServer(Constants.VPN_DNS_PRIMARY).addDnsServer(Constants.VPN_DNS_SECONDARY)
         when (profile.scope) {
             "YouTube only" -> builder.addAllowedApplication("com.google.android.youtube")
             "SoundCloud only" -> builder.addAllowedApplication("com.soundcloud.android")
