@@ -8,10 +8,11 @@
 
 Based on [zapret2UI-Android](https://github.com/lanopivijo93782-ops/zapret2UI-Android).
 
-Tap **YouTube** or **SoundCloud** to start a local VPN, switch profiles or disconnect.
-One profile runs at a time. Both cover all other apps by default. YouTube uses the
-bundled QUIC and web rules. SoundCloud adds a rule for SoundCloud domains before
-the general web rule. Streaming availability varies by network.
+Tap **YouTube**, **SoundCloud** or **RedGIFs** to start a local VPN, switch profiles
+or disconnect. One profile runs at a time. All three cover all other apps by default.
+YouTube uses the bundled QUIC and web rules. SoundCloud and RedGIFs each add a
+rule for their own domains before the general web rule. Streaming availability
+varies by network.
 
 Hold a VPN button to edit it. The gear opens **Manage buttons** for reordering,
 hiding, duplicating, importing, exporting and restoring profiles. Saving changes to
