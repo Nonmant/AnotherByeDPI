@@ -1,7 +1,8 @@
 # AnotherByeDPI with Telegram
 
-**[Download the signed APKs for Android 8.0+](https://github.com/Nonmant/AnotherByeDPI/actions/runs/49926723677/artifacts/17057439523)** (ZIP, GitHub sign-in required)
-Most phones use `AnotherByeDPI-arm64-v8a.apk` from the archive.
+**[Download the signed APK for most Android 8.0+ phones (arm64-v8a)](https://github.com/Nonmant/AnotherByeDPI/releases/latest/download/AnotherByeDPI-arm64-v8a.apk)**
+
+[Other architectures and release notes](https://github.com/Nonmant/AnotherByeDPI/releases/latest)
 
 [Privacy policy](app/src/main/assets/PRIVACY.md)
 
